@@ -98,7 +98,7 @@ function App() {
       const reader = response.body.getReader()
       const decoder = new TextDecoder()
       let buffer = ''
-      let assistantText = ''
+      const assistantChunks: string[] = []
 
       while (true) {
         const { done, value } = await reader.read()
@@ -115,7 +115,8 @@ function App() {
             const parsed = JSON.parse(data)
             const content = parsed.choices?.[0]?.delta?.content
             if (typeof content === 'string') {
-              assistantText += content
+              assistantChunks.push(content)
+              const assistantText = assistantChunks.join('')
               setConversations(prev => prev.map(c => c.id === id
                 ? { ...c, messages: [...nextHistory, { role: 'assistant', content: assistantText }] }
                 : c))
@@ -123,7 +124,7 @@ function App() {
           } catch { /* ignore partial events */ }
         }
       }
-      if (!assistantText) throw new Error('The model returned an empty response')
+      if (assistantChunks.length === 0) throw new Error('The model returned an empty response')
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return
       setError(err instanceof Error ? err.message : 'Could not connect to the model')
